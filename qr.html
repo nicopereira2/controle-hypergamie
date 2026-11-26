@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR code du contrôle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+body{margin:0;background:#fff;color:#1c2033;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:18px;padding:40px 16px;text-align:center}
+h1{font-family:"Space Grotesk",system-ui,sans-serif;font-size:34px;margin:0}
+p{margin:0;color:#5d6480;font-size:18px}
+#qr{padding:16px;border:1px solid #dfe2ec;border-radius:12px}
+#qr img,#qr canvas{width:min(70vw,360px)!important;height:auto!important}
+code{font-size:16px;word-break:break-all}
+</style>
+</head><body>
+<h1>Contrôle : l'hypergamie</h1>
+<p>Scanne le code avec ton téléphone</p>
+<div id="qr"></div>
+<code id="url"></code>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const url = new URL("./", location.href).href;
+document.getElementById("url").textContent = url;
+new QRCode(document.getElementById("qr"), {text:url, width:512, height:512, correctLevel:QRCode.CorrectLevel.M});
+</script>
+</body></html>

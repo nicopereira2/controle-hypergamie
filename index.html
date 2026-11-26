@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr"><head>
+<title>Contrôle hypergamie</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Copie d'examen : une colonne centrée, questions en fiches numérotées, vue prof en tableau */
+:root{
+  --bg:#f6f7fb;--paper:#ffffff;--fg:#1c2033;--muted:#5d6480;--line:#dfe2ec;
+  --accent:#4b3fc9;--accent-soft:#ecebfb;--ok:#1d7a52;--ok-soft:#e3f4ec;--bad:#b23a3a;--bad-soft:#fbe9e9;
+  --f-display:"Space Grotesk",system-ui,sans-serif;--f-body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12141d;--paper:#1b1e2a;--fg:#e6e8f2;--muted:#9aa0b8;--line:#2d3142;
+  --accent:#a69df5;--accent-soft:#2a2750;--ok:#5fcf9b;--ok-soft:#173528;--bad:#f08b8b;--bad-soft:#3a1d1f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141d;--paper:#1b1e2a;--fg:#e6e8f2;--muted:#9aa0b8;--line:#2d3142;
+  --accent:#a69df5;--accent-soft:#2a2750;--ok:#5fcf9b;--ok-soft:#173528;--bad:#f08b8b;--bad-soft:#3a1d1f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:720px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--f-display);font-size:28px;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:19px;margin:0}
+.sub{color:var(--muted);margin:4px 0 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--paper);color:var(--fg);padding:8px 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.q{display:flex;flex-direction:column;gap:10px}
+.qnum{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.qtext{font-weight:600;margin:0}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.opt input{margin-top:4px;accent-color:var(--accent)}
+.opt.good{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.expl{font-size:14px;color:var(--muted);margin:0}
+.fig{max-width:100%;overflow-x:auto}
+.fig img{display:block;margin:0 auto;border-radius:8px;max-height:280px}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:500}
+input[type=text]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:var(--paper);border:0;border-radius:8px;padding:12px 18px;cursor:pointer;align-self:flex-start}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.tab:focus-visible,.opt:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.err{color:var(--bad);font-size:14px;margin:0}
+.score{font-family:var(--f-display);font-size:42px;margin:0;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted);margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.dot{display:inline-block;width:20px;height:20px;border-radius:4px;text-align:center;line-height:20px;font-size:11px;font-weight:600}
+.dot.y{background:var(--ok-soft);color:var(--ok)}.dot.n{background:var(--bad-soft);color:var(--bad)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:44px 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.track{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;background:var(--accent)}
+.stats{display:flex;gap:24px;flex-wrap:wrap}
+.stat b{display:block;font-family:var(--f-display);font-size:26px}
+.stat span{font-size:13px;color:var(--muted)}
+svg text{font-family:var(--f-body)}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <h1>Contrôle : l'hypergamie</h1>
+    <p class="sub">13 questions · une seule réponse par question · noté sur 10</p>
+  </header>
+    <main id="app"><div class="card"><p class="note">Chargement du contrôle…</p></div></main>
+</div>
+
+<script>
+const IMG = "schema-fleches.png";
+const SCHEMA = `<svg viewBox="0 0 600 250" width="100%" role="img" aria-label="Quatre schémas A, B, C, D">
+${[["A",20,10,"Léa 2/10","Hugo 2/10"],["B",310,10,"Kevin 9/10","Léa 2/10"],["C",20,130,"Léa 2/10","Kevin 9/10"],["D",310,130,"Léa 9/10","Kevin 9/10"]].map(([l,x,y,a,b])=>`
+<rect x="${x}" y="${y}" width="270" height="105" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>
+<text x="${x+12}" y="${y+22}" fill="var(--accent)" font-size="14" font-weight="600">Schéma ${l}</text>
+<rect x="${x+15}" y="${y+40}" width="95" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width=".5"/>
+<text x="${x+62}" y="${y+67}" text-anchor="middle" fill="var(--fg)" font-size="14">${a}</text>
+<rect x="${x+160}" y="${y+40}" width="95" height="44" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width=".5"/>
+<text x="${x+207}" y="${y+67}" text-anchor="middle" fill="var(--fg)" font-size="14">${b}</text>
+<line x1="${x+114}" y1="${y+62}" x2="${x+150}" y2="${y+62}" stroke="var(--muted)" stroke-width="1.5"/>
+<path d="M${x+144} ${y+57} L${x+152} ${y+62} L${x+144} ${y+67}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`).join("")}
+<text x="300" y="245" text-anchor="middle" fill="var(--muted)" font-size="12">La flèche veut dire « est attiré(e) par »</text></svg>`;
+
+const Q = [
+ {t:"Dans le schéma, comment sont classées les personnes ?",o:["Par âge","Par une note sur 10 selon leur attirance","Par leurs notes à l'école","Par ordre alphabétique"],c:1,e:"Le schéma donne à chacun une note sur 10."},
+ {t:"Selon le schéma, avec qui une personne notée 2/10 « devrait » sortir ?",o:["Une personne à 10/10","Une personne avec une note proche de la sienne","Personne","N'importe qui"],c:1,e:"D'après le schéma, chacun « devrait » sortir avec quelqu'un de sa note."},
+ {t:"Léa (2/10) est attirée par Kevin (9/10). Selon le schéma, c'est un exemple de :",o:["Homogamie","Hypogamie","Hypergamie","Polygamie"],c:2,e:"Léa vise quelqu'un noté plus haut qu'elle : c'est l'hypergamie."},
+ {t:"Selon le schéma, quelle conséquence ça a pour Hugo (2/10) ?",o:["Il devient 10/10","Il se retrouve seul, car Léa vise plus haut","Il sort avec Kevin","Rien ne change"],c:1,e:"Selon le schéma, la personne de même note se retrouve sans partenaire."},
+ {t:"Pourquoi le schéma parle-t-il de « marché » ?",o:["Parce que les couples se rencontrent au supermarché","Parce qu'il compare les relations à un marché avec de l'offre et de la demande","Parce qu'il faut payer pour sortir avec quelqu'un","Parce que c'est un mot d'économie sans rapport"],c:1,e:"Le schéma reprend le vocabulaire de l'économie : offre et demande."},
+ {t:"Selon le schéma, qui est avantagé sur ce « marché » ?",o:["Les personnes notées 10/10","Les personnes notées 0/10","Tout le monde pareil","Personne"],c:0,e:"Dans le schéma, les 10/10 reçoivent le plus d'attention."},
+ {t:"Quand deux personnes de même note sortent ensemble, quel mot de sociologie correspond le mieux ?",o:["L'homogamie","L'hypergamie","L'exogamie","La bigamie"],c:0,e:"« Homo » = même : deux personnes de même niveau."},
+ {t:"D'où vient surtout ce schéma avec des notes sur 10 ?",o:["D'un manuel scolaire officiel","Des réseaux sociaux et de certains influenceurs","De la loi française","D'une étude de l'INSEE"],c:1,e:"Ce schéma circule surtout sur les réseaux sociaux."},
+ {t:"Quelle est la différence avec l'hypergamie des sociologues ?",o:["Il n'y en a aucune","Les sociologues regardent le diplôme, le revenu ou le milieu social, pas la beauté","Les sociologues notent aussi sur 10","Les sociologues ne parlent que des hommes"],c:1,e:"Pour les sociologues, l'hypergamie porte sur le statut social."},
+ {t:"Que montrent les études sur les vrais couples ?",o:["Que tout le monde vise le 10/10","Que la plupart des gens se mettent avec quelqu'un qui leur ressemble","Que le schéma est prouvé à 100 %","Qu'on ne peut rien savoir"],c:1,e:"La plupart des couples sont homogames : « qui se ressemble s'assemble »."},
+ {t:"Selon le schéma du cours, quel dessin représente l'hypergamie de Léa ?",fig:"schema",o:["Schéma A","Schéma B","Schéma C","Schéma D"],c:2,e:"Dans le C, Léa (2/10) vise plus haut. A et D : homogamie. B : c'est Kevin qui vise plus bas (hypogamie)."},
+ {t:"D'après ce schéma, quelle idée veut-on montrer ?",fig:"img",o:["Chaque fille est attirée par un garçon différent","La plupart des filles sont attirées par les mêmes quelques garçons « du haut »","Les garçons choisissent les filles","Personne n'est attiré par personne"],c:1,e:"Les flèches se concentrent sur quelques garçons : c'est la « règle des 80/20 » des réseaux. Elle vient surtout des applis de rencontre, pas des vrais couples."},
+ {t:"Selon ce même schéma, qu'arrive-t-il aux garçons du bas de la colonne de droite ?",fig:"img",o:["Ils reçoivent le plus de flèches","Ils ne reçoivent aucune flèche","Ils reçoivent autant de flèches que ceux du haut","Ils deviennent ceux du haut"],c:1,e:"Aucune flèche n'arrive sur eux dans le schéma."}
+];
+const N = Q.length;
+const sur10 = s => Math.round(s / N * 100) / 10;
+const fmt = n => String(n).replace(".", ",");
+
+const app = document.getElementById("app");
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let myCopy = null;
+const SB_URL = "https://pyachvhomcjaophwpnwy.supabase.co";
+const SB_KEY = "sb_publishable_-DNRsSVByWyYTFHw0DbG6w_bJ0mJGdQ";
+
+function figure(q){
+  if (!q.fig) return null;
+  const d = el("div","fig");
+  if (q.fig === "schema") d.innerHTML = SCHEMA;
+  else { const i = new Image(); i.src = IMG; i.alt = "Schéma : filles à gauche, flèches vers quelques garçons en haut à droite"; d.append(i); }
+  return d;
+}
+
+function renderQuiz(){
+  app.replaceChildren();
+  if (myCopy) return renderMyResult();
+  const form = el("form"); form.className = "q"; form.style.gap = "18px"; form.noValidate = true;
+  const who = el("div","card q");
+  const lab = el("label","f"); lab.append("Ton prénom et la première lettre de ton nom");
+  const name = el("input"); name.type = "text"; name.id = "prenom"; name.maxLength = 40; name.placeholder = "ex. Lucas M."; name.autocomplete = "off";
+  lab.append(name); who.append(lab);
+  const nameErr = el("p","err"); nameErr.hidden = true; who.append(nameErr);
+  form.append(who);
+  Q.forEach((q,i)=>{
+    const c = el("fieldset","card q"); c.style.margin = "0"; c.id = "q"+i;
+    c.append(el("span","qnum","Question "+(i+1)+" / "+N), el("p","qtext",q.t));
+    const f = figure(q); if (f) c.append(f);
+    const opts = el("div","opts");
+    q.o.forEach((o,j)=>{ const l = el("label","opt"); const r = el("input"); r.type="radio"; r.name="r"+i; r.value=j; r.id="r"+i+"_"+j; l.append(r, el("span",null,o)); opts.append(l); });
+    c.append(opts); form.append(c);
+  });
+  const err = el("p","err"); err.hidden = true;
+  const btn = el("button","btn","Rendre ma copie"); btn.type = "submit";
+  form.append(err, btn);
+  form.addEventListener("input", () => { err.hidden = true; nameErr.hidden = true; });
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const nm = name.value.trim();
+    if (!nm){ nameErr.textContent = "Écris ton prénom avant de rendre la copie."; nameErr.hidden = false; name.focus(); return; }
+    const ans = Q.map((_,i)=>{ const r = form.querySelector(`input[name=r${i}]:checked`); return r ? +r.value : -1; });
+    const miss = ans.findIndex(a=>a<0);
+    if (miss >= 0){ err.textContent = "Il manque la réponse à la question " + (miss+1) + "."; err.hidden = false; document.getElementById("q"+miss).scrollIntoView({behavior:"smooth",block:"center"}); return; }
+    const score = ans.reduce((s,a,i)=>s+(a===Q[i].c?1:0),0);
+    const copy = {nom:nm, reponses:ans, score, sur:N, rendu:new Date().toISOString()};
+    btn.disabled = true; btn.textContent = "Envoi…";
+    try {
+      const r = await fetch(SB_URL + "/rest/v1/copies_hypergamie", {method:"POST", headers:{"apikey":SB_KEY,"Content-Type":"application/json","Prefer":"return=minimal"}, body:JSON.stringify({nom:nm, score, note_sur_10:sur10(score), reponses:ans})});
+      if (!r.ok) throw new Error(r.status);
+      myCopy = copy; try { localStorage.setItem("copie-hypergamie", JSON.stringify(copy)); } catch(e){}
+      renderQuiz(); window.scrollTo({top:0});
+    } catch(e){ btn.disabled = false; btn.textContent = "Rendre ma copie"; err.textContent = "La copie n'a pas pu être envoyée. Vérifie ta connexion internet et réessaie."; err.hidden = false; }
+  });
+  app.append(form);
+}
+
+function renderMyResult(){
+  const top = el("div","card q");
+  top.append(el("span","qnum","Copie rendue · "+myCopy.nom), el("p","score",fmt(sur10(myCopy.score))+" / 10"), el("p","note",myCopy.score+" bonnes réponses sur "+N+". Seul ton prof voit les notes de la classe."));
+  app.append(top);
+  Q.forEach((q,i)=>{
+    const c = el("div","card q"); const a = myCopy.reponses[i];
+    c.append(el("span","qnum","Question "+(i+1)+(a===q.c?" · juste":" · faux")), el("p","qtext",q.t));
+    const f = figure(q); if (f) c.append(f);
+    const opts = el("div","opts");
+    q.o.forEach((o,j)=>{ const d = el("div","opt"+(j===q.c?" good":(j===a?" wrong":"")),o); opts.append(d); });
+    c.append(opts, el("p","expl",q.e)); app.append(c);
+  });
+}
+
+try { const c = localStorage.getItem("copie-hypergamie"); if (c) myCopy = JSON.parse(c); } catch(e){}
+renderQuiz();
+</script>
+
+</body></html>
